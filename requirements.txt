@@ -1,0 +1,10 @@
+# Versions testées (Python 3.12 et 3.13, décembre 2026).
+# Sur Windows, utiliser Python 3.12 : regex 2023.x (exigé par le backend QRadar) n'a pas de wheel 3.13.
+pySigma==0.11.23
+pySigma-backend-splunk==1.1.3
+pySigma-backend-QRadar-AQL==0.3.2
+pySigma-pipeline-sysmon==1.0.4
+pyparsing==3.2.5
+PyYAML==6.0.3
+regex==2023.12.25
+pytest>=8

@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ttp2sigma"
+version = "0.1.0"
+description = "CTI text -> MITRE ATT&CK -> Sigma rules -> Splunk SPL, QRadar AQL and Wazuh rules, with a local LLM (Ollama) and deterministic guardrails"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Meryem Lirsi" }]
+keywords = ["sigma", "detection-engineering", "mitre-attack", "wazuh", "qradar", "splunk", "llm", "cti"]
+# pySigma is held at 0.11.x because the QRadar AQL backend (unmaintained) requires it.
+# pyparsing 3.3 breaks "x and not y" conditions in pySigma 0.11 -> pinned below 3.3.
+dependencies = [
+    "pySigma>=0.11.18,<0.12",
+    "pySigma-backend-splunk>=1.1,<2",
+    "pySigma-backend-QRadar-AQL==0.3.2",
+    "pySigma-pipeline-sysmon>=1.0.4,<2",
+    "pyparsing>=3.1,<3.3",
+    "PyYAML>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+ttp2sigma = "ttp2sigma.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ttp2sigma*"]
+
+[tool.setuptools.package-data]
+ttp2sigma = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::SyntaxWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]

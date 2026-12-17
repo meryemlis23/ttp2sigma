@@ -1,0 +1,631 @@
+{
+ "extract": {
+  "chunk-0": [
+   {
+    "findings": [
+     {
+      "technique_id": "T1566.001",
+      "behaviour": "Envoi d'un e-mail d'hameçonnage avec une pièce jointe Word piégée.",
+      "evidence": "Les victimes ont reçu un e-mail d'hameçonnage contenant une pièce jointe Word piégée nommée Facture_Novembre.docm.",
+      "telemetry": "none",
+      "observables": [
+       "Facture_Novembre.docm"
+      ]
+     },
+     {
+      "technique_id": "T1204.002",
+      "behaviour": "La victime ouvre le document et Word lance PowerShell.",
+      "evidence": "WINWORD.EXE a démarré powershell.exe",
+      "telemetry": "process_creation",
+      "observables": [
+       "WINWORD.EXE",
+       "powershell.exe"
+      ]
+     },
+     {
+      "technique_id": "T1059.001",
+      "behaviour": "Exécution de PowerShell masquée avec une commande encodée en Base64.",
+      "evidence": "powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA",
+      "telemetry": "process_creation",
+      "observables": [
+       "powershell.exe -nop -w hidden -enc"
+      ]
+     },
+     {
+      "technique_id": "T1059.999",
+      "behaviour": "Exécution d'une macro VBA.",
+      "evidence": "la macro lance PowerShell",
+      "telemetry": "process_creation",
+      "observables": []
+     },
+     {
+      "technique_id": "T1053.005",
+      "behaviour": "Création d'une tâche planifiée au logon pointant vers C:\\Users\\Public.",
+      "evidence": "schtasks /create /sc onlogon /tn MicrosoftEdgeUpdateCore /tr C:\\Users\\Public\\edgeupd.exe /rl highest",
+      "telemetry": "process_creation",
+      "observables": [
+       "schtasks /create /sc onlogon",
+       "C:\\Users\\Public\\edgeupd.exe"
+      ]
+     },
+     {
+      "technique_id": "T1033",
+      "behaviour": "Découverte de l'utilisateur courant et de ses privilèges avec whoami.",
+      "evidence": "les opérateurs exécutent whoami /all",
+      "telemetry": "process_creation",
+      "observables": [
+       "whoami /all"
+      ]
+     },
+     {
+      "technique_id": "T1482",
+      "behaviour": "Découverte des relations d'approbation du domaine avec nltest.",
+      "evidence": "nltest /domain_trusts /all_trusts pour cartographier les relations d'approbation du domaine",
+      "telemetry": "process_creation",
+      "observables": [
+       "nltest /domain_trusts /all_trusts"
+      ]
+     },
+     {
+      "technique_id": "T1003.001",
+      "behaviour": "Extraction de la mémoire LSASS via comsvcs.dll et rundll32.",
+      "evidence": "La mémoire du processus LSASS est extraite avec la commande rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 624 C:\\Users\\Public\\lsass.dmp full.",
+      "telemetry": "process_creation",
+      "observables": [
+       "rundll32.exe",
+       "comsvcs.dll",
+       "MiniDump"
+      ]
+     },
+     {
+      "technique_id": "T1567.002",
+      "behaviour": "Exfiltration des documents vers MEGA avec rclone.",
+      "evidence": "Les documents collectés sont envoyés vers un stockage cloud MEGA avec rclone.exe copy C:\\Users\\Public\\data mega:backup --transfers 8.",
+      "telemetry": "process_creation",
+      "observables": [
+       "rclone.exe",
+       "mega:backup",
+       "--transfers",
+       "rclone.conf"
+      ]
+     },
+     {
+      "technique_id": "T1486",
+      "behaviour": "Chiffrement des fichiers des serveurs.",
+      "evidence": "Les fichiers des serveurs ont été chiffrés avec l'extension .sable",
+      "telemetry": "file_event",
+      "observables": [
+       ".sable"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "rule": {
+  "T1204.002": [
+   {
+    "title": "Microsoft Office Application Spawning PowerShell",
+    "description": "Detects Word, Excel or PowerPoint starting PowerShell, typical of malicious macro documents.",
+    "selections": [
+     {
+      "name": "selection_parent",
+      "items": [
+       {
+        "field": "ParentImage",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\winword.exe",
+         "\\excel.exe",
+         "\\powerpnt.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_child",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\powershell.exe",
+         "\\pwsh.exe"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "all of selection_*",
+    "falsepositives": [
+     "Rare legitimate Office add-ins that call PowerShell"
+    ],
+    "level": "high"
+   }
+  ],
+  "T1059.001": [
+   {
+    "title": "Hidden PowerShell With Encoded Command",
+    "description": "Detects PowerShell started with an encoded command line, often used to hide the payload.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\powershell.exe",
+         "\\pwsh.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_ofn",
+      "items": [
+       {
+        "field": "OriginalFileName",
+        "modifiers": [],
+        "values": [
+         "PowerShell.EXE",
+         "pwsh.dll"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_enc",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "windash"
+        ],
+        "values": [
+         " -enc ",
+         " -ec ",
+         " -encodedcommand "
+        ]
+       }
+      ]
+     },
+     {
+      "name": "filter_sccm",
+      "items": [
+       {
+        "field": "ParentImage",
+        "modifiers": [
+         "startswith"
+        ],
+        "values": [
+         "C:\\Windows\\CCM\\"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "(selection_img or selection_ofn) and selection_enc and not filter_sccm",
+    "falsepositives": [
+     "Configuration management agents (SCCM, Intune scripts) using encoded commands"
+    ],
+    "level": "high"
+   }
+  ],
+  "T1053.005": [
+   {
+    "title": "Scheduled Task Created From Public Folder",
+    "description": "Detects schtasks creating a task that runs a binary from C:\\Users\\Public.",
+    "selections": [
+     {
+      "name": "selection",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\schtasks.exe"
+        ]
+       },
+       {
+        "field": "ProcessCommandLine",
+        "modifiers": [
+         "contains",
+         "all"
+        ],
+        "values": [
+         "/create",
+         "\\Users\\Public\\"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "selection",
+    "falsepositives": [
+     "Software installers using the Public folder"
+    ],
+    "level": "high"
+   },
+   {
+    "title": "Scheduled Task Created From Public Folder",
+    "description": "Detects schtasks creating a task that runs a binary from C:\\Users\\Public.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\schtasks.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cmd",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "all"
+        ],
+        "values": [
+         "/create",
+         "\\Users\\Public\\"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "all of selection_*",
+    "falsepositives": [
+     "Software installers using the Public folder"
+    ],
+    "level": "high"
+   }
+  ],
+  "T1033": [
+   {
+    "title": "Whoami Executed With All Or Privileges Flag",
+    "description": "Detects whoami used to list the current user's groups and privileges, common after initial access.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\whoami.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cmd",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "windash"
+        ],
+        "values": [
+         " -all",
+         " -priv"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "all of selection_*",
+    "falsepositives": [
+     "Administrators and support scripts"
+    ],
+    "level": "low"
+   }
+  ],
+  "T1482": [
+   {
+    "title": "Domain Trust Discovery With Nltest",
+    "description": "Detects nltest enumerating domain trusts.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\nltest.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cmd",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "windash"
+        ],
+        "values": [
+         "-domain_trusts",
+         "-all_trusts",
+         "-trusted_domains"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "selection_img and selection_trust",
+    "falsepositives": [
+     "Domain administrators troubleshooting trusts"
+    ],
+    "level": "medium"
+   },
+   {
+    "title": "Domain Trust Discovery With Nltest",
+    "description": "Detects nltest enumerating domain trusts.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\nltest.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cmd",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "windash"
+        ],
+        "values": [
+         "-domain_trusts",
+         "-all_trusts",
+         "-trusted_domains"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "selection_img and selection_cmd",
+    "falsepositives": [
+     "Domain administrators troubleshooting trusts"
+    ],
+    "level": "medium"
+   }
+  ],
+  "T1003.001": [
+   {
+    "title": "LSASS Dump Via Comsvcs MiniDump",
+    "description": "Detects rundll32 calling the MiniDump export of comsvcs.dll, used to dump LSASS memory.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\rundll32.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_ofn",
+      "items": [
+       {
+        "field": "OriginalFileName",
+        "modifiers": [],
+        "values": [
+         "RUNDLL32.EXE"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_dll",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains"
+        ],
+        "values": [
+         "comsvcs"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_func",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains"
+        ],
+        "values": [
+         "MiniDump",
+         "#24"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "(selection_img or selection_ofn) and selection_dll and selection_func",
+    "falsepositives": [
+     "Unlikely"
+    ],
+    "level": "critical"
+   }
+  ],
+  "T1567.002": [
+   {
+    "title": "Rclone Copy To Cloud Storage",
+    "description": "Detects rclone, or a renamed copy using rclone syntax, copying data to MEGA or other cloud remotes.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\rclone.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cli",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "all"
+        ],
+        "values": [
+         " copy ",
+         " mega:"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "selection_img or selection_cli",
+    "falsepositives": [
+     "Legitimate backups with rclone (check the remote and the user)"
+    ],
+    "level": "high"
+   }
+  ]
+ },
+ "repair": {
+  "T1053.005": [
+   {
+    "title": "Scheduled Task Created From Public Folder",
+    "description": "Detects schtasks creating a task that runs a binary from C:\\Users\\Public.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\schtasks.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cmd",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "all"
+        ],
+        "values": [
+         "/create",
+         "\\Users\\Public\\"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "all of selection_*",
+    "falsepositives": [
+     "Software installers using the Public folder"
+    ],
+    "level": "high"
+   }
+  ],
+  "T1482": [
+   {
+    "title": "Domain Trust Discovery With Nltest",
+    "description": "Detects nltest enumerating domain trusts.",
+    "selections": [
+     {
+      "name": "selection_img",
+      "items": [
+       {
+        "field": "Image",
+        "modifiers": [
+         "endswith"
+        ],
+        "values": [
+         "\\nltest.exe"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "selection_cmd",
+      "items": [
+       {
+        "field": "CommandLine",
+        "modifiers": [
+         "contains",
+         "windash"
+        ],
+        "values": [
+         "-domain_trusts",
+         "-all_trusts",
+         "-trusted_domains"
+        ]
+       }
+      ]
+     }
+    ],
+    "condition": "selection_img and selection_cmd",
+    "falsepositives": [
+     "Domain administrators troubleshooting trusts"
+    ],
+    "level": "medium"
+   }
+  ]
+ }
+}

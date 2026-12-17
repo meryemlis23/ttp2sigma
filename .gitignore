@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+out/
+.llm-cache/
+config.yaml
+# Ne jamais versionner de données client ou internes (logs, rapports, configurations)
+private/

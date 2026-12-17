@@ -1,0 +1,23 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements.txt && pip install -e .
+      - run: pytest -q
+      - name: Démo de bout en bout (LLM scripté, sans Ollama)
+        run: |
+          ttp2sigma run examples/rapport_sable_rouge.txt --fake examples/demo_llm_responses.json -o out/demo
+          ttp2sigma simulate out/demo/wazuh/ttp2sigma_rules.xml examples/sysmon_events_demo.jsonl

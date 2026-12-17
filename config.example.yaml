@@ -1,0 +1,9 @@
+# Copier en config.yaml puis : ttp2sigma run rapport.txt -c config.yaml
+ollama_url: http://localhost:11434   # depuis une VM : http://<IP du PC hôte>:11434
+model: mistral                       # tout modèle Ollama compatible « structured outputs »
+num_ctx: 8192                        # Ollama limite le contexte par défaut : on le fixe explicitement
+timeout: 600                         # secondes par appel (CPU seul : être patient)
+max_attempts: 3                      # 1 génération + 2 réparations maximum par règle
+chunk_chars: 3500                    # taille des morceaux de texte envoyés à l'extraction
+backends: [splunk, qradar, wazuh]
+wazuh_first_id: 100500               # plage d'ID des règles Wazuh générées (vérifier qu'elle est libre)
